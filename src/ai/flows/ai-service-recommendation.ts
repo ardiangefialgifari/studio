@@ -46,12 +46,16 @@ const needsMaintenanceTool = ai.defineTool({
   return false;
 });
 
-const prompt = ai.definePrompt({
-  name: 'recommendServicesPrompt',
-  input: {schema: RecommendationInputSchema},
-  output: {schema: RecommendationOutputSchema},
-  tools: [needsMaintenanceTool],
-  prompt: `Based on the car model: {{{carModel}}}, mileage: {{{mileage}}}, and location: {{{location}}},
+const recommendServicesFlow = ai.defineFlow(
+  {
+    name: 'recommendServicesFlow',
+    inputSchema: RecommendationInputSchema,
+    outputSchema: RecommendationOutputSchema,
+  },
+  async (input) => {
+    const response = await ai.generate({
+      prompt: {
+        text: `Based on the car model: ${input.carModel}, mileage: ${input.mileage}, and location: ${input.location},
   recommend a list of car care services. Use the needsMaintenance tool to determine if a service is required.
   Return the recommendations as a list of strings.
 
@@ -61,16 +65,13 @@ const prompt = ai.definePrompt({
   - Brake Inspection
   - Fluid Top-off
   - Air Filter Replacement`,
-});
+      },
+      tools: [needsMaintenanceTool],
+      output: {
+        schema: RecommendationOutputSchema,
+      },
+    });
 
-const recommendServicesFlow = ai.defineFlow(
-  {
-    name: 'recommendServicesFlow',
-    inputSchema: RecommendationInputSchema,
-    outputSchema: RecommendationOutputSchema,
-  },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+    return response.output!;
   }
 );
