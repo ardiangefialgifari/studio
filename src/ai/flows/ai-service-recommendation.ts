@@ -40,8 +40,15 @@ const needsMaintenanceTool = ai.defineTool({
   // Placeholder implementation: This would call an external API or database lookup to determine if the car needs the specified service.
   // In a real application, this would be replaced with actual logic.
   // This example checks for oil change every 5000 miles.
-  if (input.service === 'Oil Change' && input.mileage % 5000 === 0) {
+  if (input.service === 'Oil Change' && input.mileage % 5000 < 1000) { // More forgiving check
     return true;
+  }
+  // Add other simple rules for demonstration
+  if (input.service === 'Tire Rotation' && input.mileage % 7500 < 1000) {
+      return true;
+  }
+  if (input.service === 'Brake Inspection' && input.mileage % 15000 < 1000) {
+      return true;
   }
   return false;
 });
@@ -54,10 +61,9 @@ const recommendServicesFlow = ai.defineFlow(
   },
   async (input) => {
     const response = await ai.generate({
-      prompt: {
-        text: `Based on the car model: ${input.carModel}, mileage: ${input.mileage}, and location: ${input.location},
+      prompt: `Based on the car model: ${input.carModel}, mileage: ${input.mileage}, and location: ${input.location},
   recommend a list of car care services. Use the needsMaintenance tool to determine if a service is required.
-  Return the recommendations as a list of strings.
+  Return the recommendations as a list of strings in the format specified.
 
   Consider the following services:
   - Oil Change
@@ -65,7 +71,6 @@ const recommendServicesFlow = ai.defineFlow(
   - Brake Inspection
   - Fluid Top-off
   - Air Filter Replacement`,
-      },
       tools: [needsMaintenanceTool],
       output: {
         schema: RecommendationOutputSchema,
