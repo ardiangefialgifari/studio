@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, ReactNode } from 'react';
@@ -34,9 +35,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
       router.push('/dashboard');
-    } catch (error) {
+    } catch (error: any) {
+      // Don't log an error if the user cancels the popup
+      if (error.code === 'auth/cancelled-popup-request') {
+        return;
+      }
       console.error("Google sign-in error", error);
-      // Handle error, e.g., show a toast notification
+      // Handle other errors, e.g., show a toast notification
     }
   };
 
