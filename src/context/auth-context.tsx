@@ -9,6 +9,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   login: () => void;
+  loginWithPassword: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
 }
@@ -48,6 +49,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     router.push('/dashboard');
   };
 
+  const loginWithPassword = (email: string, password?: string) => {
+    // In a real app, you'd validate the password. Here we'll just use the email to create a user.
+    const mockUser: User = {
+      name: email.split('@')[0].replace(/^\w/, c => c.toUpperCase()),
+      email: email,
+      avatar: `https://picsum.photos/seed/${email}/100/100`,
+    };
+    sessionStorage.setItem('autospa-user', JSON.stringify(mockUser));
+    setUser(mockUser);
+    router.push('/dashboard');
+  }
+
   const logout = () => {
     sessionStorage.removeItem('autospa-user');
     setUser(null);
@@ -73,7 +86,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, loginWithPassword, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
