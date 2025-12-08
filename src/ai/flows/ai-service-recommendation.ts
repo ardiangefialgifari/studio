@@ -12,7 +12,7 @@ import {z} from 'genkit';
 
 const RecommendationInputSchema = z.object({
   carModel: z.string().describe('The model of the car.'),
-  mileage: z.number().describe('The current mileage of the car.'),
+  mileage: z.coerce.number().describe('The current mileage of the car.'),
   location: z.string().describe('The location of the car owner.'),
 });
 export type RecommendationInput = z.infer<typeof RecommendationInputSchema>;
@@ -37,18 +37,17 @@ const needsMaintenanceTool = ai.defineTool({
   }),
   outputSchema: z.boolean(),
 }, async (input) => {
-  // Placeholder implementation: This would call an external API or database lookup to determine if the car needs the specified service.
-  // In a real application, this would be replaced with actual logic.
-  // This example checks for oil change every 5000 miles.
-  if (input.service === 'Oil Change' && input.mileage % 5000 < 1000) { // More forgiving check
+  // This is a placeholder. In a real app, this would check a database or external API.
+  // The logic here is simplified for demonstration.
+  const { service, mileage } = input;
+  if (service.toLowerCase().includes('oil change') && mileage > 30000 && mileage % 7500 < 1000) {
     return true;
   }
-  // Add other simple rules for demonstration
-  if (input.service === 'Tire Rotation' && input.mileage % 7500 < 1000) {
-      return true;
+  if (service.toLowerCase().includes('tire rotation') && mileage > 10000 && mileage % 10000 < 1500) {
+    return true;
   }
-  if (input.service === 'Brake Inspection' && input.mileage % 15000 < 1000) {
-      return true;
+  if (service.toLowerCase().includes('brake inspection') && mileage > 20000 && mileage % 20000 < 2000) {
+    return true;
   }
   return false;
 });
@@ -72,11 +71,10 @@ const recommendServicesFlow = ai.defineFlow(
   - Fluid Top-off
   - Air Filter Replacement`,
       tools: [needsMaintenanceTool],
-      output: {
-        schema: RecommendationOutputSchema,
-      },
     });
 
-    return response.output!;
+    // Extract the final model response after tool calls and convert to the target schema.
+    const finalResponse = await response.as(RecommendationOutputSchema);
+    return finalResponse;
   }
 );
