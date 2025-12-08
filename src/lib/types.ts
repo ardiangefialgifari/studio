@@ -15,9 +15,3 @@ export type Appointment = {
   date: Date;
   status: 'Upcoming' | 'Completed' | 'Cancelled';
 };
-
-export type User = {
-  name: string;
-  email: string;
-  avatar: string;
-};

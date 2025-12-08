@@ -1,14 +1,22 @@
 "use client";
 
-import React, { createContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import type { User } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
+import React, { createContext, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  Auth,
+  User,
+} from 'firebase/auth';
+import { useFirebase, useUser } from '@/firebase';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: () => void;
+  loginWithGoogle: () => void;
   loginWithPassword: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
@@ -17,76 +25,55 @@ interface AuthContextType {
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const pathname = usePathname();
+  const { auth } = useFirebase();
+  const { user, isUserLoading, userError } = useUser();
 
-  useEffect(() => {
-    // Simulate checking for a logged-in user in session storage
-    const storedUser = sessionStorage.getItem('autospa-user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-      if (pathname === '/') {
-        router.replace('/dashboard');
-      }
-    } else {
-      if (pathname !== '/') {
-         router.replace('/');
+  const loginWithGoogle = async () => {
+    if (!auth) return;
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      router.push('/dashboard');
+    } catch (error) {
+      console.error("Google sign-in error", error);
+      // Handle error, e.g., show a toast notification
+    }
+  };
+
+  const loginWithPassword = async (email: string, password?: string) => {
+    if (!auth || !password) return;
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      router.push('/dashboard');
+    } catch (error: any) {
+      if (error.code === 'auth/user-not-found') {
+        // If user not found, create a new account
+        try {
+          await createUserWithEmailAndPassword(auth, email, password);
+          router.push('/dashboard');
+        } catch (createError) {
+          console.error("Error creating user:", createError);
+        }
+      } else {
+        console.error("Error signing in:", error);
       }
     }
-    setLoading(false);
-  }, [router, pathname]);
-
-  const login = () => {
-    const mockUser: User = {
-      name: 'Alex Doe',
-      email: 'alex.doe@example.com',
-      avatar: 'https://picsum.photos/seed/user/100/100',
-    };
-    sessionStorage.setItem('autospa-user', JSON.stringify(mockUser));
-    setUser(mockUser);
-    router.push('/dashboard');
   };
 
-  const loginWithPassword = (email: string, password?: string) => {
-    // In a real app, you'd validate the password. Here we'll just use the email to create a user.
-    const mockUser: User = {
-      name: email.split('@')[0].replace(/^\w/, c => c.toUpperCase()),
-      email: email,
-      avatar: `https://picsum.photos/seed/${email}/100/100`,
-    };
-    sessionStorage.setItem('autospa-user', JSON.stringify(mockUser));
-    setUser(mockUser);
-    router.push('/dashboard');
-  }
-
-  const logout = () => {
-    sessionStorage.removeItem('autospa-user');
-    setUser(null);
-    router.push('/');
+  const logout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      router.push('/');
+    } catch (error) {
+      console.error("Sign-out error", error);
+    }
   };
-  
+
   const isAuthenticated = !!user;
 
-  if (loading) {
-    return (
-        <div className="flex flex-col h-screen p-8">
-            <Skeleton className="h-16 w-1/4 mb-8" />
-            <div className="flex-1 grid grid-cols-4 gap-8">
-                <Skeleton className="col-span-1 h-full" />
-                <div className="col-span-3 flex flex-col gap-8">
-                    <Skeleton className="h-32 w-full" />
-                    <Skeleton className="h-64 w-full" />
-                    <Skeleton className="flex-1 w-full" />
-                </div>
-            </div>
-        </div>
-    );
-  }
-
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, loginWithPassword, logout, loading }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, loginWithGoogle, loginWithPassword, logout, loading: isUserLoading }}>
       {children}
     </AuthContext.Provider>
   );

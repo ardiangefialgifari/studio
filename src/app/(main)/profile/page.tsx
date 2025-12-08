@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 export default function ProfilePage() {
     const { user } = useAuth();
 
-    const getInitials = (name: string) => {
+    const getInitials = (name: string | null | undefined) => {
+        if (!name) return 'U';
         return name
         .split(' ')
         .map((n) => n[0])
@@ -27,10 +28,10 @@ export default function ProfilePage() {
                  <Card>
                     <CardHeader className="items-center">
                         <Avatar className="w-24 h-24 mb-4">
-                            <AvatarImage src={user?.avatar} alt={user?.name} />
-                            <AvatarFallback className="text-3xl">{user ? getInitials(user.name) : 'U'}</AvatarFallback>
+                            <AvatarImage src={user?.photoURL || ''} alt={user?.displayName || ''} />
+                            <AvatarFallback className="text-3xl">{getInitials(user?.displayName)}</AvatarFallback>
                         </Avatar>
-                        <CardTitle>{user?.name}</CardTitle>
+                        <CardTitle>{user?.displayName}</CardTitle>
                         <CardDescription>{user?.email}</CardDescription>
                     </CardHeader>
                     <CardContent className="text-center">
@@ -64,16 +65,16 @@ export default function ProfilePage() {
                         <div className="grid grid-cols-2 gap-4">
                            <div className="space-y-2">
                                 <Label htmlFor="firstName">First Name</Label>
-                                <Input id="firstName" defaultValue={user?.name.split(' ')[0]} />
+                                <Input id="firstName" defaultValue={user?.displayName?.split(' ')[0]} />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="lastName">Last Name</Label>
-                                <Input id="lastName" defaultValue={user?.name.split(' ')[1]} />
+                                <Input id="lastName" defaultValue={user?.displayName?.split(' ')[1] || ''} />
                             </div>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" defaultValue={user?.email} />
+                            <Input id="email" type="email" defaultValue={user?.email || ''} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="vehicle">Primary Vehicle</Label>

@@ -17,7 +17,8 @@ import Link from 'next/link';
 export default function AppHeader() {
   const { user, logout } = useAuth();
 
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
     return name
       .split(' ')
       .map((n) => n[0])
@@ -32,13 +33,13 @@ export default function AppHeader() {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
             <Avatar>
-              <AvatarImage src={user?.avatar} alt={user?.name} />
-              <AvatarFallback>{user ? getInitials(user.name) : 'U'}</AvatarFallback>
+              <AvatarImage src={user?.photoURL || ''} alt={user?.displayName || ''} />
+              <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>{user?.name}</DropdownMenuLabel>
+          <DropdownMenuLabel>{user?.displayName}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link href="/appointments">Appointments</Link></DropdownMenuItem>
